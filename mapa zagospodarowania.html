@@ -1,0 +1,363 @@
+
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zmiany zagospodarowania przestrzennego gminy Grodzisk Mazowiecki</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<style>
+html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    font-family: Arial, sans-serif;
+}
+
+#map {
+    height: 100%;
+    width: 100%;
+}
+
+.title {
+    position: absolute;
+    top: 10px;
+    left: 50px;
+    z-index: 1000;
+    background: white;
+    padding: 12px;
+    border-radius: 6px;
+    box-shadow: 0 2px 8px #999;
+    font-weight: bold;
+    max-width: 55%;
+}
+
+.leaflet-control-layers {
+    font-size: 14px;
+}
+
+.legend {
+    background: white;
+    padding: 12px;
+    border-radius: 6px;
+    box-shadow: 0 2px 8px #999;
+    font-size: 13px;
+    line-height: 1.4;
+    max-width: 300px;
+    max-height: 45vh;
+    overflow-y: auto;
+}
+
+.legend-title {
+    font-weight: bold;
+    font-size: 15px;
+    margin-bottom: 8px;
+}
+
+.legend-group {
+    font-weight: bold;
+    margin-top: 8px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid #ddd;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    margin: 5px 0;
+}
+
+.legend-symbol {
+    display: inline-block;
+    width: 18px;
+    height: 13px;
+    margin-right: 8px;
+    flex-shrink: 0;
+    border: 1px solid #777;
+    box-sizing: border-box;
+}
+
+.legend-line {
+    display: inline-block;
+    width: 20px;
+    height: 0;
+    margin-right: 8px;
+    flex-shrink: 0;
+    border-top-style: solid;
+}
+
+@media (max-width: 600px) {
+    .title {
+        left: 10px;
+        top: 10px;
+        max-width: 58%;
+        font-size: 12px;
+    }
+
+    .legend {
+        max-width: 230px;
+        font-size: 12px;
+        max-height: 35vh;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="title">
+Zmiany zagospodarowania przestrzennego gminy Grodzisk Mazowiecki
+(1933–2026)
+</div>
+
+<div id="map"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+// ==========================================
+// MAPA
+// ==========================================
+
+var map = L.map('map', {
+    center: [52.105, 20.63],
+    zoom: 11,
+    minZoom: 10,
+    maxZoom: 16
+});
+
+// Podmień poniższe ścieżki na rzeczywiste adresy
+// opublikowanych kafelków PNG.
+
+var mapa1933 = L.tileLayer(
+    'do publikacji 1933/{z}/{x}/{y}.png',
+    { minZoom: 10, maxZoom: 16 }
+);
+
+var mapa1990 = L.tileLayer(
+    'do publikacji 1990/{z}/{x}/{y}.png',
+    { minZoom: 10, maxZoom: 16 }
+);
+
+var mapa2014 = L.tileLayer(
+    'do publikacji 2014/{z}/{x}/{y}.png',
+    { minZoom: 10, maxZoom: 16 }
+);
+
+var mapa2020 = L.tileLayer(
+    'do publikacji 2020/{z}/{x}/{y}.png',
+    { minZoom: 10, maxZoom: 16 }
+);
+
+var mapa2026 = L.tileLayer(
+    'do publikacji 2026/{z}/{x}/{y}.png',
+    { minZoom: 10, maxZoom: 16 }
+);
+
+// Mapa domyślna
+mapa2026.addTo(map);
+
+var mapy = {
+    "1933 rok": mapa1933,
+    "1990 rok": mapa1990,
+    "2014 rok": mapa2014,
+    "2020 rok": mapa2020,
+    "2026 rok": mapa2026
+};
+
+L.control.layers(mapy, null, {
+    collapsed: false,
+    position: 'topright'
+}).addTo(map);
+
+L.control.scale({
+    metric: true,
+    imperial: false
+}).addTo(map);
+
+
+// ==========================================
+// LEGENDA — KOLORY Z PROJEKTU QGIS
+// ==========================================
+
+// Kolory powierzchni i linii odczytane z rendererów
+// projektu mapa gminy - 2026(2).qgz.
+
+var C = {
+    zabudowa: '#A7A7A7',
+    zabudowaPozostala: '#5F5F5F',
+    przemysl: '#79007E',
+    uslugi: '#FF7F00',
+    drogaGlowna: '#EDE114',
+    drogaUtwardzona: '#FFB502',
+    drogaNieutwardzona: '#000000',
+    autostrada: '#FF0606',
+    tory: '#A47158',
+    lasy: '#077900',
+    trawa: '#A8D08D',
+    pola: '#D1C087',
+    uprawaTrwala: '#EAEDB8',
+    wody: '#15A0FC'
+};
+
+// Każdy element ma własny symbol:
+// fill = powierzchnia, line = linia.
+
+var legendy = {
+    "1933 rok": [
+        {typ:"fill", kolor:C.zabudowa, nazwa:"Zabudowa"},
+        {typ:"line", kolor:C.drogaGlowna, nazwa:"Droga główna", grubosc:3},
+        {typ:"line", kolor:C.drogaUtwardzona, nazwa:"Pozostałe drogi utwardzone", grubosc:2},
+        {typ:"line", kolor:C.drogaNieutwardzona, nazwa:"Pozostałe drogi nieutwardzone", grubosc:2},
+        {typ:"line", kolor:C.tory, nazwa:"Tory kolejowe", grubosc:2},
+        {typ:"fill", kolor:C.lasy, nazwa:"Lasy"},
+        {typ:"fill", kolor:C.trawa, nazwa:"Roślinność trawiasta"},
+        {typ:"fill", kolor:C.pola, nazwa:"Pola uprawne"},
+        {typ:"fill", kolor:C.wody, nazwa:"Wody powierzchniowe"}
+    ],
+
+    "1990 rok": [
+        {typ:"group", nazwa:"Drogi"},
+        {typ:"line", kolor:C.drogaGlowna, nazwa:"Droga główna", grubosc:3},
+        {typ:"line", kolor:C.drogaUtwardzona, nazwa:"Pozostałe drogi utwardzone", grubosc:2},
+        {typ:"line", kolor:C.drogaNieutwardzona, nazwa:"Drogi nieutwardzone", grubosc:2},
+        {typ:"line", kolor:C.tory, nazwa:"Tory kolejowe", grubosc:2},
+        {typ:"group", nazwa:"Pokrycie terenu — CORINE / VMAP"},
+        {typ:"fill", kolor:C.trawa, nazwa:"Roślinność trawiasta"},
+        {typ:"fill", kolor:C.lasy, nazwa:"Lasy"},
+        {typ:"fill", kolor:C.uprawaTrwala, nazwa:"Uprawa trwała"},
+        {typ:"fill", kolor:C.zabudowa, nazwa:"Zabudowa"},
+        {typ:"fill", kolor:C.pola, nazwa:"Pola uprawne"},
+        {typ:"fill", kolor:C.wody, nazwa:"Wody powierzchniowe"},
+        {typ:"fill", kolor:C.przemysl, nazwa:"Przemysł"}
+    ],
+
+    "2014 rok": [
+        {typ:"group", nazwa:"Drogi"},
+        {typ:"line", kolor:C.autostrada, nazwa:"Autostrady", grubosc:3},
+        {typ:"line", kolor:C.drogaGlowna, nazwa:"Drogi główne", grubosc:3},
+        {typ:"line", kolor:C.drogaUtwardzona, nazwa:"Pozostałe drogi utwardzone", grubosc:2},
+        {typ:"line", kolor:C.drogaNieutwardzona, nazwa:"Pozostałe drogi nieutwardzone", grubosc:2},
+        {typ:"line", kolor:C.tory, nazwa:"Tory kolejowe", grubosc:2},
+        {typ:"group", nazwa:"Zabudowa"},
+        {typ:"fill", kolor:C.zabudowa, nazwa:"Mieszkaniowa"},
+        {typ:"fill", kolor:C.przemysl, nazwa:"Przemysłowa"},
+        {typ:"fill", kolor:C.uslugi, nazwa:"Usługowa"},
+        {typ:"fill", kolor:C.zabudowaPozostala, nazwa:"Pozostała"},
+        {typ:"group", nazwa:"Pozostałe kategorie"},
+        {typ:"fill", kolor:C.wody, nazwa:"Wody powierzchniowe"},
+        {typ:"fill", kolor:C.uprawaTrwala, nazwa:"Uprawa trwała"},
+        {typ:"fill", kolor:C.trawa, nazwa:"Roślinność trawiasta"},
+        {typ:"fill", kolor:C.pola, nazwa:"Pola uprawne"},
+        {typ:"fill", kolor:C.lasy, nazwa:"Lasy"}
+    ],
+
+    "2020 rok": [
+        {typ:"group", nazwa:"Drogi"},
+        {typ:"line", kolor:C.autostrada, nazwa:"Autostrady", grubosc:3},
+        {typ:"line", kolor:C.drogaGlowna, nazwa:"Drogi główne", grubosc:3},
+        {typ:"line", kolor:C.drogaUtwardzona, nazwa:"Pozostałe drogi utwardzone", grubosc:2},
+        {typ:"line", kolor:C.drogaNieutwardzona, nazwa:"Pozostałe drogi nieutwardzone", grubosc:2},
+        {typ:"line", kolor:C.tory, nazwa:"Tory kolejowe", grubosc:2},
+        {typ:"group", nazwa:"Zabudowa"},
+        {typ:"fill", kolor:C.zabudowa, nazwa:"Mieszkaniowa"},
+        {typ:"fill", kolor:C.przemysl, nazwa:"Przemysłowa"},
+        {typ:"fill", kolor:C.uslugi, nazwa:"Usługowa"},
+        {typ:"fill", kolor:C.zabudowaPozostala, nazwa:"Pozostała"},
+        {typ:"group", nazwa:"Pozostałe kategorie"},
+        {typ:"fill", kolor:C.wody, nazwa:"Wody powierzchniowe"},
+        {typ:"fill", kolor:C.uprawaTrwala, nazwa:"Uprawa trwała"},
+        {typ:"fill", kolor:C.trawa, nazwa:"Roślinność trawiasta"},
+        {typ:"fill", kolor:C.pola, nazwa:"Pola uprawne"},
+        {typ:"fill", kolor:C.lasy, nazwa:"Lasy"}
+    ],
+
+    "2026 rok": [
+        {typ:"group", nazwa:"Drogi"},
+        {typ:"line", kolor:C.autostrada, nazwa:"Autostrady", grubosc:3},
+        {typ:"line", kolor:C.drogaGlowna, nazwa:"Drogi główne", grubosc:3},
+        {typ:"line", kolor:C.drogaUtwardzona, nazwa:"Pozostałe drogi utwardzone", grubosc:2},
+        {typ:"line", kolor:C.drogaNieutwardzona, nazwa:"Pozostałe drogi nieutwardzone", grubosc:2},
+        {typ:"line", kolor:C.tory, nazwa:"Tory kolejowe", grubosc:2},
+        {typ:"group", nazwa:"Zabudowa"},
+        {typ:"fill", kolor:C.zabudowa, nazwa:"Mieszkaniowa"},
+        {typ:"fill", kolor:C.przemysl, nazwa:"Przemysłowa"},
+        {typ:"fill", kolor:C.uslugi, nazwa:"Usługowa"},
+        {typ:"fill", kolor:C.zabudowaPozostala, nazwa:"Pozostała"},
+        {typ:"group", nazwa:"Pozostałe kategorie"},
+        {typ:"fill", kolor:C.wody, nazwa:"Wody powierzchniowe"},
+        {typ:"fill", kolor:C.uprawaTrwala, nazwa:"Uprawa trwała"},
+        {typ:"fill", kolor:C.trawa, nazwa:"Roślinność trawiasta"},
+        {typ:"fill", kolor:C.pola, nazwa:"Pola uprawne"},
+        {typ:"fill", kolor:C.lasy, nazwa:"Lasy"}
+    ]
+};
+
+
+// ==========================================
+// TWORZENIE I AKTUALIZACJA LEGENDY
+// ==========================================
+
+var legenda = L.control({
+    position: 'bottomright'
+});
+
+legenda.onAdd = function () {
+    this.div = L.DomUtil.create('div', 'legend');
+
+    L.DomEvent.disableClickPropagation(this.div);
+    L.DomEvent.disableScrollPropagation(this.div);
+
+    this.aktualizuj('2026 rok');
+
+    return this.div;
+};
+
+legenda.aktualizuj = function (rok) {
+    var elementy = legendy[rok] || [];
+
+    var html = '<div class="legend-title">Legenda — ' +
+        rok + '</div>';
+
+    elementy.forEach(function (el) {
+        if (el.typ === 'group') {
+            html += '<div class="legend-group">' +
+                el.nazwa + '</div>';
+            return;
+        }
+
+        var symbol;
+
+        if (el.typ === 'line') {
+            symbol =
+                '<span class="legend-line" style="' +
+                'border-top-color:' + el.kolor + ';' +
+                'border-top-width:' + (el.grubosc || 2) + 'px;' +
+                '"></span>';
+        } else {
+            symbol =
+                '<span class="legend-symbol" style="' +
+                'background:' + el.kolor + ';"></span>';
+        }
+
+        html += '<div class="legend-item">' +
+            symbol +
+            '<span>' + el.nazwa + '</span>' +
+            '</div>';
+    });
+
+    this.div.innerHTML = html;
+};
+
+legenda.addTo(map);
+
+// Zmiana legendy przy przełączeniu roku
+map.on('baselayerchange', function (e) {
+    legenda.aktualizuj(e.name);
+});
+
+</script>
+</body>
+</html>
